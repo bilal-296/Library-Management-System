@@ -1,0 +1,286 @@
+#include<stdio.h>
+#include<string.h>
+#define MAX_BOOKS 100
+#define FILE_NAME "library_data.txt"
+struct Book 
+{
+    int id;
+    char title[100];
+    char author[100];
+    int isIssued;
+};
+void loadFromFile(struct Book books[], int *count);
+void saveToFile(struct Book books[], int count);
+void addBook(struct Book books[], int *count);
+void displayBooks(struct Book books[], int count);
+void searchBook(struct Book books[], int count);
+void issueBook(struct Book books[], int count);
+void returnBook(struct Book books[], int count);
+void clearInputBuffer(void);
+int main() 
+{
+    struct Book books[MAX_BOOKS];
+    int count = 0;
+    int choice;
+    loadFromFile(books, &count);
+    while (1) {
+        printf("\n========================================\n");
+        printf("       LIBRARY MANAGEMENT SYSTEM\n");
+        printf("========================================\n");
+        printf("1. Add New Book\n");
+        printf("2. Display All Books\n");
+        printf("3. Search Book (by ID or Title)\n");
+        printf("4. Issue Book\n");
+        printf("5. Return Book\n");
+        printf("6. Exit\n");
+        printf("Enter your choice (1-6): ");
+
+        if (scanf("%d", &choice) != 1) 
+		{
+            printf("Invalid input! Please enter a number.\n");
+            clearInputBuffer();
+            continue;
+        }
+        clearInputBuffer();
+
+        switch (choice) 
+		{
+            case 1:
+                addBook(books, &count);
+                saveToFile(books, count);
+                break;
+            case 2:
+                displayBooks(books, count);
+                break;
+            case 3:
+                searchBook(books, count);
+                break;
+            case 4:
+                issueBook(books, count);
+                saveToFile(books, count);
+                break;
+            case 5:
+                returnBook(books, count);
+                saveToFile(books, count);
+                break;
+            case 6:
+                saveToFile(books, count);
+                printf("Data saved. Exiting program. Allah Hafiz!\n");
+                return 0;
+            default:
+                printf("Invalid choice! Please select between 1 and 6.\n");
+        }
+    }
+}
+void clearInputBuffer() 
+{
+    int ch;
+    while ((ch = getchar()) != '\n' && ch != EOF) 
+	{
+    }
+}
+void loadFromFile(struct Book books[], int *count) 
+{
+    FILE *fp = fopen(FILE_NAME, "r");
+    if (fp == NULL) {
+        *count = 0;
+        return;
+    }
+    int i = 0;
+    while (i < MAX_BOOKS && fscanf(fp, "%d|%d|%99[^|]|%99[^\n]\n", &books[i].id, &books[i].isIssued, books[i].title, books[i].author) == 4) 
+	{
+        i++;
+    }
+    *count = i;
+    fclose(fp);
+}
+void saveToFile(struct Book books[], int count) 
+{
+    FILE *fp = fopen(FILE_NAME, "w");
+    if (fp == NULL) 
+	{
+        printf("Error: Could not save data to file!\n");
+        return;
+    }
+    for (int i = 0; i < count; i++) 
+	{
+        fprintf(fp, "%d|%d|%s|%s\n", books[i].id, books[i].isIssued, books[i].title, books[i].author);
+    }
+    fclose(fp);
+}
+void addBook(struct Book books[], int *count) 
+{
+    if (*count >= MAX_BOOKS) 
+	{
+        printf("Library is full! Cannot add more books.\n");
+        return;
+    }
+    struct Book newBook;
+    printf("\n--- Add New Book ---\n");
+    printf("Enter Book ID (number): ");
+    if (scanf("%d", &newBook.id) != 1) 
+	{
+        printf("Invalid ID! Book not added.\n");
+        clearInputBuffer();
+        return;
+    }
+    clearInputBuffer();
+    for (int i = 0; i < *count; i++) 
+	{
+        if (books[i].id == newBook.id) 
+		{
+            printf("Error: A book with ID %d already exists!\n", newBook.id);
+            return;
+        }
+    }
+    printf("Enter Book Title: ");
+    fgets(newBook.title, sizeof(newBook.title), stdin);
+    newBook.title[strcspn(newBook.title, "\n")] = '\0'; 
+    printf("Enter Author Name: ");
+    fgets(newBook.author, sizeof(newBook.author), stdin);
+    newBook.author[strcspn(newBook.author, "\n")] = '\0';
+    newBook.isIssued = 0;
+    books[*count] = newBook;
+    (*count)++;
+    printf("Book added successfully!\n");
+}
+void displayBooks(struct Book books[], int count) 
+{
+    printf("\n--- All Books in Library ---\n");
+    if (count == 0) 
+	{
+        printf("No books found in the library.\n");
+        return;
+    }
+    for (int i = 0; i < count; i++) 
+	{
+        printf("%d. [ID: %d] \"%s\" by %s | Status: %s\n",
+               i + 1,
+               books[i].id,
+               books[i].title,
+               books[i].author,
+               books[i].isIssued == 0 ? "Available" : "Issued");
+    }
+}
+void searchBook(struct Book books[], int count) 
+{
+    if (count == 0) 
+	{
+        printf("\nLibrary is empty. Nothing to search.\n");
+        return;
+    }
+    int searchChoice;
+    printf("\n--- Search Book ---\n");
+    printf("1. Search by Book ID\n");
+    printf("2. Search by Title\n");
+    printf("Enter choice (1 or 2): ");
+    if (scanf("%d", &searchChoice) != 1) 
+	{
+        printf("Invalid input!\n");
+        clearInputBuffer();
+        return;
+    }
+    clearInputBuffer();
+    int found = 0;
+    if (searchChoice == 1) 
+	{
+        int targetId;
+        printf("Enter Book ID to search: ");
+        scanf("%d", &targetId);
+        clearInputBuffer();
+        for (int i = 0; i < count; i++) 
+		{
+            if (books[i].id == targetId) 
+			{
+                printf("\nBook Found!\n");
+                printf("ID: %d | Title: %s | Author: %s | Status: %s\n",
+                       books[i].id,
+                       books[i].title,
+                       books[i].author,
+                       books[i].isIssued == 0 ? "Available" : "Issued");
+                found = 1;
+                break;
+            }
+        }
+    } else if (searchChoice == 2) 
+	{
+        char targetTitle[100];
+        printf("Enter Book Title (or part of title) to search: ");
+        fgets(targetTitle, sizeof(targetTitle), stdin);
+        targetTitle[strcspn(targetTitle, "\n")] = '\0';
+        for (int i = 0; i < count; i++) 
+		{
+            if (strstr(books[i].title, targetTitle) != NULL) 
+			{
+                printf("\nBook Found!\n");
+                printf("ID: %d | Title: %s | Author: %s | Status: %s\n", books[i].id, books[i].title, books[i].author, books[i].isIssued == 0 ? "Available" : "Issued");
+                found = 1;
+            }
+        }
+    } else 
+	{
+        printf("Invalid search option!\n");
+        return;
+    }
+    if (!found) 
+	{
+        printf("No matching book found.\n");
+    }
+}
+void issueBook(struct Book books[], int count) 
+{
+    int bookId;
+    printf("\n--- Issue Book ---\n");
+    printf("Enter Book ID to issue: ");
+    if (scanf("%d", &bookId) != 1) 
+	{
+        printf("Invalid input!\n");
+        clearInputBuffer();
+        return;
+    }
+    clearInputBuffer();
+    for (int i = 0; i < count; i++) 
+	{
+        if (books[i].id == bookId) 
+		{
+            if (books[i].isIssued == 1) 
+			{
+                printf("Sorry! \"%s\" is already issued.\n", books[i].title);
+            } else 
+			{
+                books[i].isIssued = 1;
+                printf("Book \"%s\" has been issued successfully!\n", books[i].title);
+            }
+            return;
+        }
+    }
+    printf("Book with ID %d not found.\n", bookId);
+}
+void returnBook(struct Book books[], int count) 
+{
+    int bookId;
+    printf("\n--- Return Book ---\n");
+    printf("Enter Book ID to return: ");
+    if (scanf("%d", &bookId) != 1) 
+	{
+        printf("Invalid input!\n");
+        clearInputBuffer();
+        return;
+    }
+    clearInputBuffer();
+    for (int i = 0; i < count; i++) 
+	{
+        if (books[i].id == bookId) 
+		{
+            if (books[i].isIssued == 0) 
+			{
+                printf("This book is already Available in the library.\n");
+            } else {
+                books[i].isIssued = 0;
+                printf("Book \"%s\" returned and is now Available!\n", books[i].title);
+            }
+            return;
+        }
+    }
+    printf("Book with ID %d not found.\n", bookId);
+}

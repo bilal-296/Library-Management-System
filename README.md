@@ -110,7 +110,7 @@ This project was developed to practice fundamental C programming concepts and de
 
 ## Author
 
-**Your Name**
+**Bilal, Hasan Bhatti, Samad, Yaseen, Arhum Khalid**
 
 ## License
 
